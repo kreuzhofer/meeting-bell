@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ -f .env ]]; then
+    set -a
+    source .env
+    set +a
+fi
 tag=${1:?Usage: ./release.sh TAG ACTIONS_RUN_ID}
 run=${2:?Pass the successful tagged Build and test run ID}
 : "${SIGNING_IDENTITY:?Set to your Developer ID Application certificate name}"
