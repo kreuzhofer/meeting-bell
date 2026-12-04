@@ -47,6 +47,8 @@ xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=2 "$app"
 archive="Meeting-Bell-$version-macOS-universal.dmg"
 ./package-dmg.sh "$app" "$stage/$archive"
+codesign --force --timestamp --sign "$SIGNING_IDENTITY" "$stage/$archive"
+codesign --verify --strict --verbose=2 "$stage/$archive"
 xcrun notarytool submit "$stage/$archive" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$stage/$archive"
 xcrun stapler validate "$stage/$archive"
