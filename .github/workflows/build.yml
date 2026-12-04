@@ -20,15 +20,16 @@ jobs:
           "$RUNNER_TEMP/link-tests"
       - name: Build universal macOS app
         run: ./build.sh
-      - name: Package tagged build
+      - name: Package macOS DMG
+        run: ./package-dmg.sh 'build/Meeting Bell.app' 'build/Meeting Bell.dmg'
+      - name: Validate tagged version
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)
           test "$GITHUB_REF_NAME" = "v$version"
-          ditto -c -k --keepParent 'build/Meeting Bell.app' build/candidate.zip
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: macos-universal-candidate
-          path: build/candidate.zip
+          path: build/Meeting Bell.dmg
           if-no-files-found: error

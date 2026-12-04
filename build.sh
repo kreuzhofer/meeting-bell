@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 bundle="build/Meeting Bell.app"
-mkdir -p "$bundle/Contents/MacOS" build/module-cache
+mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" build/module-cache
 slices=()
 for arch in arm64 x86_64; do
     slice="build/MeetingBell-$arch"
@@ -12,6 +12,7 @@ for arch in arm64 x86_64; do
 done
 lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/MeetingBell"
 cp Info.plist "$bundle/Contents/"
+cp Resources/AppIcon.icns "$bundle/Contents/Resources/"
 codesign --force --sign - "$bundle"
 codesign --verify --strict "$bundle"
 archs=$(lipo -archs "$bundle/Contents/MacOS/MeetingBell")

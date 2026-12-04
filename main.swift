@@ -1,5 +1,6 @@
 import AppKit
 import EventKit
+import ServiceManagement
 import SwiftUI
 
 struct Meeting: Equatable {
@@ -55,12 +56,17 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var meetings: [Meeting] = []
     var nextRead = Date.distantPast
     let defaults = UserDefaults.standard
+    let launchService = SMAppService.mainApp
+    var launchAtLoginError: String?
     var shown = UserDefaults.standard.dictionary(forKey: "shown") as? [String: Double] ?? [:]
     var permitted: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
     var lead: Int { defaults.integer(forKey: "lead") }
+    var launchAtLogin: Bool { defaults.bool(forKey: "launchAtLogin") }
+    var playSound: Bool { defaults.bool(forKey: "playSound") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        defaults.register(defaults: ["lead": 2])
+        defaults.register(defaults: ["lead": 2, "launchAtLogin": true, "playSound": true])
+        applyLaunchAtLogin()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "bell.fill", accessibilityDescription: "Meeting Bell")
         item.button?.toolTip = "Meeting Bell"
@@ -118,7 +124,7 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }) {
             current = event
             redraw()
-            NSSound(named: "Glass")?.play()
+            if playSound { NSSound(named: "Glass")?.play() }
         }
     }
 
@@ -167,10 +173,11 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
         redraw()
     }
 
-    func entry(_ title: String, _ action: Selector? = nil) -> NSMenuItem {
+    @discardableResult
+    func entry(_ title: String, _ action: Selector? = nil, in destination: NSMenu? = nil) -> NSMenuItem {
         let row = NSMenuItem(title: title, action: action, keyEquivalent: "")
         row.target = self
-        menu.addItem(row)
+        (destination ?? menu).addItem(row)
         return row
     }
 
@@ -185,11 +192,31 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
         _ = entry("Preview full-screen alert", #selector(preview))
+
+        let settings = NSMenu()
+        let launch = entry("Launch at login", #selector(changeLaunchAtLogin(_:)), in: settings)
+        launch.state = launchAtLogin ? .on : .off
+        if launchService.status == .requiresApproval {
+            _ = entry("Approve Launch at Login…", #selector(loginSettings), in: settings)
+        }
+        if let launchAtLoginError {
+            let warning = entry("Couldn’t update Launch at login", #selector(loginSettings), in: settings)
+            warning.toolTip = launchAtLoginError
+        }
+        settings.addItem(.separator())
+        _ = entry("Remind me", in: settings)
         for minutes in [0, 1, 2, 5] {
-            let row = entry(minutes == 0 ? "At meeting start" : "\(minutes) min before", #selector(changeLead(_:)))
+            let row = entry(minutes == 0 ? "At meeting start" : "\(minutes) min before", #selector(changeLead(_:)), in: settings)
             row.tag = minutes
             row.state = lead == minutes ? .on : .off
         }
+        settings.addItem(.separator())
+        let sound = entry("Play alert sound", #selector(changePlaySound(_:)), in: settings)
+        sound.state = playSound ? .on : .off
+        let settingsEntry = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
+        settingsEntry.submenu = settings
+        menu.addItem(settingsEntry)
+
         menu.addItem(.separator())
         _ = entry("Quit Meeting Bell", #selector(quit))
     }
@@ -197,7 +224,29 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func settings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") { NSWorkspace.shared.open(url) }
     }
+
+    func applyLaunchAtLogin() {
+        launchAtLoginError = nil
+        do {
+            if launchAtLogin {
+                if launchService.status != .enabled && launchService.status != .requiresApproval {
+                    try launchService.register()
+                }
+            } else if launchService.status == .enabled || launchService.status == .requiresApproval {
+                try launchService.unregister()
+            }
+        } catch {
+            launchAtLoginError = error.localizedDescription
+        }
+    }
+
+    @objc func changeLaunchAtLogin(_ sender: NSMenuItem) {
+        defaults.set(!launchAtLogin, forKey: "launchAtLogin")
+        applyLaunchAtLogin()
+    }
+    @objc func loginSettings() { SMAppService.openSystemSettingsLoginItems() }
     @objc func changeLead(_ sender: NSMenuItem) { defaults.set(sender.tag, forKey: "lead"); refresh() }
+    @objc func changePlaySound(_ sender: NSMenuItem) { defaults.set(!playSound, forKey: "playSound") }
     @objc func quit() { NSApp.terminate(nil) }
 }
 

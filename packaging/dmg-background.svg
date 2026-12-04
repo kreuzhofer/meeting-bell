@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 600 400">
+  <rect width="600" height="400" fill="#F7FAFB"/>
+  <text x="300" y="58" text-anchor="middle" fill="#173142"
+        font-family="Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="600">Install Meeting Bell</text>
+  <text x="300" y="88" text-anchor="middle" fill="#607681"
+        font-family="Helvetica Neue, Arial, sans-serif" font-size="15">Drag the app to Applications to get started.</text>
+  <path d="M247 201H345" fill="none" stroke="#64DDBE" stroke-width="10" stroke-linecap="round"/>
+  <path d="M367 201L340 179V223Z" fill="#64DDBE"/>
+  <text x="300" y="350" text-anchor="middle" fill="#8799A2"
+        font-family="Helvetica Neue, Arial, sans-serif" font-size="12">macOS 14 or later</text>
+</svg>
