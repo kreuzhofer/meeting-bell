@@ -14,4 +14,7 @@ lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/MeetingBell"
 cp Info.plist "$bundle/Contents/"
 codesign --force --sign - "$bundle"
 codesign --verify --strict "$bundle"
-lipo "$bundle/Contents/MacOS/MeetingBell" -verify_arch arm64 x86_64
+archs=$(lipo -archs "$bundle/Contents/MacOS/MeetingBell")
+for required in arm64 x86_64; do
+    [[ " $archs " == *" $required "* ]] || { echo "Missing $required slice" >&2; exit 1; }
+done
