@@ -19,7 +19,7 @@ ditto -x -k "$stage/candidate.zip" "$stage"
 app="$stage/Meeting Bell.app"
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
 [[ "$tag" == "v$version" && "$SIGNING_IDENTITY" == "Developer ID Application: "* ]]
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/MeetingBell"
+lipo "$app/Contents/MacOS/MeetingBell" -verify_arch arm64 x86_64
 codesign --force --options runtime --timestamp --entitlements entitlements.plist --sign "$SIGNING_IDENTITY" "$app"
 codesign --verify --strict --verbose=2 "$app"
 ditto -c -k --keepParent "$app" "$stage/submission.zip"

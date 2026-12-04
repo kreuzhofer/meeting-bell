@@ -14,4 +14,4 @@ lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/MeetingBell"
 cp Info.plist "$bundle/Contents/"
 codesign --force --sign - "$bundle"
 codesign --verify --strict "$bundle"
-lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/MeetingBell"
+lipo "$bundle/Contents/MacOS/MeetingBell" -verify_arch arm64 x86_64
