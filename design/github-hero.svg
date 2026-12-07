@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071C2B"/>
+      <stop offset="1" stop-color="#173C50"/>
+    </linearGradient>
+    <linearGradient id="app-background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#173C50"/>
+      <stop offset="1" stop-color="#071C2B"/>
+    </linearGradient>
+    <linearGradient id="bell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7FFFC"/>
+      <stop offset="1" stop-color="#EAF9F4"/>
+    </linearGradient>
+    <clipPath id="icon-mask"><rect x="128" y="152" width="256" height="256" rx="60"/></clipPath>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="560" fill="url(#background)"/>
+  <circle cx="1460" cy="40" r="340" fill="#72EDCE" opacity=".05"/>
+  <circle cx="1540" cy="120" r="225" fill="none" stroke="#72EDCE" stroke-width="3" opacity=".1"/>
+  <path d="M1150 510C1270 410 1390 450 1600 320" fill="none" stroke="#72EDCE" stroke-width="120" opacity=".025"/>
+  <g filter="url(#shadow)">
+    <g clip-path="url(#icon-mask)">
+      <g transform="translate(128 152) scale(.25)">
+        <rect width="1024" height="1024" fill="url(#app-background)"/>
+        <circle cx="512" cy="384" r="384" fill="#43E1BE" opacity=".055"/>
+        <path d="M268 260C212 312 188 376 188 444M756 260C812 312 836 376 836 444" fill="none" stroke="#72EDCE" stroke-width="40" stroke-linecap="round"/>
+        <path d="M192 180C112 252 76 344 76 444M832 180C912 252 948 344 948 444" fill="none" stroke="#72EDCE" stroke-opacity=".52" stroke-width="32" stroke-linecap="round"/>
+        <path d="M512 232C404 232 336 304 336 416V536C336 596 296 644 272 680C252 712 272 744 312 744H712C752 744 772 712 752 680C728 644 688 596 688 536V416C688 304 620 232 512 232Z" fill="url(#bell)"/>
+        <rect x="472" y="192" width="80" height="80" rx="40" fill="#F3FFFB"/>
+        <circle cx="512" cy="788" r="44" fill="#72EDCE"/>
+      </g>
+    </g>
+  </g>
+  <g font-family="Helvetica Neue, Arial, sans-serif">
+    <text x="456" y="246" fill="#F4FFFB" font-size="78" font-weight="600" letter-spacing="-1">Meeting Bell</text>
+    <text x="460" y="310" fill="#72EDCE" font-size="29" font-weight="500">Never miss the start of another meeting.</text>
+    <text x="460" y="361" fill="#C4D9DF" font-size="23">Full-screen alerts. One-click join. Your calendar stays private.</text>
+    <rect x="460" y="399" width="454" height="48" rx="24" fill="#FFFFFF" opacity=".07"/>
+    <text x="484" y="430" fill="#C4D9DF" font-size="18" letter-spacing=".4">macOS 14+  ·  APPLE SILICON + INTEL</text>
+  </g>
+</svg>

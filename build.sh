@@ -7,7 +7,7 @@ slices=()
 for arch in arm64 x86_64; do
     slice="build/MeetingBell-$arch"
     swiftc -O -target "$arch-apple-macosx14.0" -module-cache-path build/module-cache \
-        main.swift ConferenceLink.swift -o "$slice"
+        main.swift ConferenceLink.swift AlertPlayer.swift -o "$slice"
     slices+=("$slice")
 done
 lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/MeetingBell"

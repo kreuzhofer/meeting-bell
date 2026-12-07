@@ -57,15 +57,25 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var nextRead = Date.distantPast
     let defaults = UserDefaults.standard
     let launchService = SMAppService.mainApp
+    let alertPlayer = AlertPlayer()
     var launchAtLoginError: String?
+    var volumeValueLabel: NSTextField?
+    var soundButtons: [NSButton] = []
     var shown = UserDefaults.standard.dictionary(forKey: "shown") as? [String: Double] ?? [:]
     var permitted: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
     var lead: Int { defaults.integer(forKey: "lead") }
     var launchAtLogin: Bool { defaults.bool(forKey: "launchAtLogin") }
     var playSound: Bool { defaults.bool(forKey: "playSound") }
+    var alertSound: String {
+        let value = defaults.string(forKey: "alertSound") ?? "Glass"
+        return AlertPlayer.sounds.contains(value) ? value : "Glass"
+    }
+    var alertVolume: Double { defaults.double(forKey: "alertVolume") }
+    var unmuteForAlerts: Bool { defaults.bool(forKey: "unmuteForAlerts") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        defaults.register(defaults: ["lead": 2, "launchAtLogin": true, "playSound": true])
+        defaults.register(defaults: ["lead": 2, "launchAtLogin": true, "playSound": true,
+            "alertSound": "Glass", "alertVolume": 0.8, "unmuteForAlerts": false])
         applyLaunchAtLogin()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "bell.fill", accessibilityDescription: "Meeting Bell")
@@ -83,6 +93,8 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         tick()
     }
+
+    func applicationWillTerminate(_ notification: Notification) { alertPlayer.stop() }
 
     @objc func refresh() {
         if !Thread.isMainThread { DispatchQueue.main.async { self.refresh() }; return }
@@ -124,7 +136,7 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }) {
             current = event
             redraw()
-            if playSound { NSSound(named: "Glass")?.play() }
+            if playSound { playAlertSound() }
         }
     }
 
@@ -151,6 +163,7 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func clear() {
+        alertPlayer.stop()
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
         current = nil
@@ -211,8 +224,35 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
             row.state = lead == minutes ? .on : .off
         }
         settings.addItem(.separator())
+        _ = entry("Alert sound", in: settings)
         let sound = entry("Play alert sound", #selector(changePlaySound(_:)), in: settings)
         sound.state = playSound ? .on : .off
+        let sounds = NSMenu()
+        soundButtons = []
+        for name in AlertPlayer.sounds {
+            let button = NSButton(checkboxWithTitle: name, target: self, action: #selector(changeAlertSound(_:)))
+            button.font = .menuFont(ofSize: 14)
+            button.alignment = .left
+            button.frame = NSRect(x: 0, y: 0, width: 250, height: 26)
+            button.state = alertSound == name ? .on : .off
+            button.setAccessibilityLabel("Select and preview \(name)")
+            soundButtons.append(button)
+            let row = NSMenuItem()
+            row.view = button
+            sounds.addItem(row)
+        }
+        let soundEntry = NSMenuItem(title: "Sound", action: nil, keyEquivalent: "")
+        soundEntry.submenu = sounds
+        settings.addItem(soundEntry)
+        let volumeEntry = NSMenuItem()
+        volumeEntry.view = makeVolumeView()
+        settings.addItem(volumeEntry)
+        let override = entry("Override mute & system volume", #selector(changeUnmuteForAlerts(_:)), in: settings)
+        override.state = unmuteForAlerts ? .on : .off
+        let support = entry(alertPlayer.currentOutputSupportsOverride ?
+            "Restores output after each alert" : "Override unavailable on current output", in: settings)
+        support.toolTip = "When supported, Meeting Bell temporarily unmutes the default output and sets its volume, then restores the previous settings."
+        _ = entry("Test alert sound", #selector(testAlertSound), in: settings)
         let settingsEntry = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
         settingsEntry.submenu = settings
         menu.addItem(settingsEntry)
@@ -247,6 +287,45 @@ final class Bell: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func loginSettings() { SMAppService.openSystemSettingsLoginItems() }
     @objc func changeLead(_ sender: NSMenuItem) { defaults.set(sender.tag, forKey: "lead"); refresh() }
     @objc func changePlaySound(_ sender: NSMenuItem) { defaults.set(!playSound, forKey: "playSound") }
+    @objc func changeAlertSound(_ sender: NSButton) {
+        let name = sender.title
+        guard AlertPlayer.sounds.contains(name) else { return }
+        defaults.set(name, forKey: "alertSound")
+        soundButtons.forEach { $0.state = $0.title == name ? .on : .off }
+        playAlertSound()
+    }
+    @objc func changeUnmuteForAlerts(_ sender: NSMenuItem) { defaults.set(!unmuteForAlerts, forKey: "unmuteForAlerts") }
+
+    func makeVolumeView() -> NSView {
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 250, height: 46))
+        let label = NSTextField(labelWithString: "Alert volume")
+        label.font = .menuFont(ofSize: 13)
+        label.frame = NSRect(x: 12, y: 24, width: 140, height: 16)
+        let value = NSTextField(labelWithString: "\(Int((alertVolume * 100).rounded()))%")
+        value.font = .menuFont(ofSize: 13)
+        value.alignment = .right
+        value.frame = NSRect(x: 196, y: 24, width: 40, height: 16)
+        volumeValueLabel = value
+        let slider = NSSlider(value: alertVolume * 100, minValue: 0, maxValue: 100,
+            target: self, action: #selector(changeAlertVolume(_:)))
+        slider.frame = NSRect(x: 11, y: 3, width: 228, height: 20)
+        slider.isContinuous = true
+        slider.setAccessibilityLabel("Alert volume")
+        view.addSubview(label)
+        view.addSubview(value)
+        view.addSubview(slider)
+        return view
+    }
+
+    @objc func changeAlertVolume(_ sender: NSSlider) {
+        let percentage = Int(sender.doubleValue.rounded())
+        defaults.set(Double(percentage) / 100, forKey: "alertVolume")
+        volumeValueLabel?.stringValue = "\(percentage)%"
+    }
+    @objc func testAlertSound() { playAlertSound() }
+    func playAlertSound() {
+        alertPlayer.play(sound: alertSound, volume: alertVolume, overrideOutput: unmuteForAlerts)
+    }
     @objc func quit() { NSApp.terminate(nil) }
 }
 

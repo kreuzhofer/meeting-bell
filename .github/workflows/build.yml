@@ -18,6 +18,10 @@ jobs:
         run: |
           swiftc ConferenceLink.swift tests/main.swift -o "$RUNNER_TEMP/link-tests"
           "$RUNNER_TEMP/link-tests"
+      - name: Run alert sound checks
+        run: |
+          swiftc AlertPlayer.swift tests/alert-sounds.swift -o "$RUNNER_TEMP/alert-tests"
+          "$RUNNER_TEMP/alert-tests"
       - name: Build universal macOS app
         run: ./build.sh
       - name: Package macOS DMG
